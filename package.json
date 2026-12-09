@@ -1,11 +1,14 @@
 {
   "name": "sharp-search-node",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "sharp-search fetcher core — Node.js + TypeScript port of src/fetch.py (P1)",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "bin": {
+    "sharp-search-node": "./dist/cli.js"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
