@@ -4,10 +4,27 @@
   "private": true,
   "description": "sharp-search fetcher core — Node.js + TypeScript port of src/fetch.py (P1)",
   "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./markdown": {
+      "types": "./dist/fetch/markdown.d.ts",
+      "default": "./dist/fetch/markdown.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
   "engines": {
     "node": ">=22"
   },
   "scripts": {
+    "prepare": "npm run build && npm run build:resolver",
     "build": "tsc",
     "build:resolver": "esbuild src/resolver/resolver.mjs --bundle --platform=node --format=cjs --outfile=dist/resolver.cjs",
     "pretest": "npm run build:resolver",
