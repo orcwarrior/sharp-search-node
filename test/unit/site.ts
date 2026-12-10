@@ -64,6 +64,8 @@ export async function startSite(): Promise<Site> {
       res.on("close", () => clearInterval(timer));
     } else if (path === "/cookie") {
       answer(200, Buffer.from(`<p>${req.headers.cookie ?? ""}</p>`));
+    } else if (path === "/bytes") {
+      answer(200, Buffer.alloc(Number(query.get("n") ?? "0"), 0x78));
     } else {
       answer(404, Buffer.from("<p>Not here</p>"));
     }

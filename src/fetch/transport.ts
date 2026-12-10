@@ -25,6 +25,8 @@ export interface RawResponse {
   headers: Headers;
   body: Buffer;
   url: string;
+  /** The body reached maxBytes and reading aborted — the response may be longer. */
+  truncated: boolean;
 }
 
 export interface RequestOptions {
@@ -100,7 +102,13 @@ async function performOnce(session: Session, method: string, url: string, option
       curlOptions,
     });
     // Completed under the cap: use impers' own response object.
-    return { status: response.statusCode, headers: response.headers, body: Buffer.concat(bodyChunks), url };
+    return {
+      status: response.statusCode,
+      headers: response.headers,
+      body: Buffer.concat(bodyChunks),
+      url,
+      truncated: false,
+    };
   } catch (error) {
     if (capped) {
       // Expected abort at the cap. Headers arrived before any body byte, so the captured raw
@@ -112,6 +120,7 @@ async function performOnce(session: Session, method: string, url: string, option
         headers: last?.headers ?? new Headers(),
         body: Buffer.concat(bodyChunks),
         url,
+        truncated: true,
       };
     }
     if (error instanceof Timeout || (error instanceof CurlError && error.code === 28)) {
