@@ -1,6 +1,6 @@
 {
   "name": "sharp-search-node",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "sharp-search fetcher core — Node.js + TypeScript port of src/fetch.py (P1)",
   "type": "module",
