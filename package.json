@@ -1,6 +1,6 @@
 {
   "name": "sharp-search-node",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "private": true,
   "description": "sharp-search fetcher core — Node.js + TypeScript port of src/fetch.py (P1)",
   "type": "module",
@@ -31,7 +31,8 @@
     "build": "tsc",
     "build:resolver": "esbuild src/resolver/resolver.mjs --bundle --platform=node --format=cjs --outfile=dist/resolver.cjs",
     "pretest": "npm run build:resolver",
-    "test": "node --import tsx --test test/unit/*.test.ts"
+    "test": "node --import tsx --test test/unit/*.test.ts",
+    "test:online": "node --import tsx test/online/bots.mjs"
   },
   "dependencies": {
     "cheerio": "^1.0.0",
