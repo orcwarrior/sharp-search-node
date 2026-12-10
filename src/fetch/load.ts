@@ -20,7 +20,7 @@ function firstClause(error: unknown): string {
 }
 
 /** curl_cffi's `response.charset_encoding`: the Content-Type header's `charset=` parameter. */
-function charsetParam(contentType: string): string | null {
+export function charsetParam(contentType: string): string | null {
   for (const part of contentType.split(";").slice(1)) {
     const eq = part.indexOf("=");
     if (eq === -1 || part.slice(0, eq).trim().toLowerCase() !== "charset") continue;
@@ -78,10 +78,12 @@ export interface Loaded {
 }
 
 /**
- * fetch.py `load`: fetch `address`, following redirects manually (at most MAX_REDIRECTS), and
- * return the final address, content kind, charset and (capped) body.
+ * The pin + redirect loop shared by load() and the raw fetchers: every hop is resolved,
+ * checked against the public-IP table and pinned with CONNECT_TO before the request goes
+ * out, and 30x responses are followed here (never by curl), at most MAX_REDIRECTS times.
+ * Returns the final address and the last response; transport errors surface as Unreadable.
  */
-export async function load(
+export async function followRedirects(
   session: Session,
   deadline: number,
   method: string,
@@ -89,7 +91,7 @@ export async function load(
   data?: string,
   headers?: Record<string, string>,
   deps: Deps = {},
-): Promise<Loaded> {
+): Promise<{ address: string; response: transport.RawResponse }> {
   let lastMethod = method;
   let lastData = data;
   let lastHeaders = headers;
@@ -106,7 +108,7 @@ export async function load(
         // The timeout argument only limits connecting and stalling, so a slow steady response
         // would never time out. 0 would mean no limit.
         timeoutMs: Math.max(1, Math.trunc(deadline - performance.now())),
-        maxBytes: MAX_BYTES,
+        maxBytes: deps.maxBytes ?? MAX_BYTES,
       });
     } catch (error) {
       throw new Unreadable(`could not load the page: ${firstClause(error)}`);
@@ -126,7 +128,23 @@ export async function load(
   if (hop > MAX_REDIRECTS) {
     throw new Unreadable("could not load the page: too many redirects");
   }
-  const final = response!;
+  return { address: lastAddress, response: response! };
+}
+
+/**
+ * fetch.py `load`: fetch `address`, following redirects manually (at most MAX_REDIRECTS), and
+ * return the final address, content kind, charset and (capped) body.
+ */
+export async function load(
+  session: Session,
+  deadline: number,
+  method: string,
+  address: string,
+  data?: string,
+  headers?: Record<string, string>,
+  deps: Deps = {},
+): Promise<Loaded> {
+  const { address: lastAddress, response: final } = await followRedirects(session, deadline, method, address, data, headers, deps);
   try {
     checkBlocked(final.status, Buffer.alloc(0), deps);
     if (final.status >= 400) {

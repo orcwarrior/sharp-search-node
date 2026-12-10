@@ -39,4 +39,8 @@ export interface Deps {
    * it first so the jar becomes exactly the caller's cookies. Set-Cookie during the fetch updates
    * the jar in both modes. */
   cookieMode?: "merge" | "override";
+  /** Maximum decoded body bytes to read per response (transport.MAX_BYTES by default); reading
+   * aborts past this cap, so a caller that knows the page it must see (a big embedded JSON store,
+   * say) can raise or lower the ceiling. */
+  maxBytes?: number;
 }

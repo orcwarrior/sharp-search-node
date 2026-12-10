@@ -6,5 +6,7 @@
  * may be a bot check that answers like a page.
  */
 export { AGENTS, FALLBACKS, fetch, fetchIn } from "./fetch/fetch.js";
+export { fetchRaw, fetchRawIn } from "./fetch/raw.js";
 export { Blocked, Unreadable } from "./fetch/errors.js";
 export type { Deps, Page, RunScripts, Step } from "./fetch/deps.js";
+export type { RawPage } from "./fetch/raw.js";

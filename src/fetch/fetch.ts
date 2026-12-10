@@ -30,18 +30,21 @@ function isBlank(body: Buffer): boolean {
   return body.toString("latin1").replace(/[ \t\n\r\x0b\f]/g, "").length === 0;
 }
 
+/** The caller's cookie jar, injected once before the first request: merge adds to the session's
+ *  jar, override replaces it. Set-Cookie during the fetch still updates the jar either way. */
+export function injectCookies(session: Session, deps: Deps): void {
+  if (!deps.cookies) return;
+  if ((deps.cookieMode ?? "merge") === "override") session.cookies.clear();
+  session.cookies.update(deps.cookies);
+}
+
 /**
  * fetch.py `fetch_in`: returns the page, and whether it may be a bot check that answers like a
  * page. A page with scripts but no text is a challenge: the solver runs it and the fetch follows
  * the navigation, at most ROUNDS times.
  */
 export async function fetchIn(session: Session, address: string, deadline: number, deps: Deps = {}): Promise<[Page, boolean]> {
-  // The caller's cookie jar, injected once before the first request: merge adds to the session's
-  // jar, override replaces it. Set-Cookie during the fetch still updates the jar either way.
-  if (deps.cookies) {
-    if ((deps.cookieMode ?? "merge") === "override") session.cookies.clear();
-    session.cookies.update(deps.cookies);
-  }
+  injectCookies(session, deps);
   let method = "GET";
   let request = address;
   let data: string | undefined;
