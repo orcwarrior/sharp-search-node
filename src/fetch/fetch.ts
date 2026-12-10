@@ -36,6 +36,12 @@ function isBlank(body: Buffer): boolean {
  * the navigation, at most ROUNDS times.
  */
 export async function fetchIn(session: Session, address: string, deadline: number, deps: Deps = {}): Promise<[Page, boolean]> {
+  // The caller's cookie jar, injected once before the first request: merge adds to the session's
+  // jar, override replaces it. Set-Cookie during the fetch still updates the jar either way.
+  if (deps.cookies) {
+    if ((deps.cookieMode ?? "merge") === "override") session.cookies.clear();
+    session.cookies.update(deps.cookies);
+  }
   let method = "GET";
   let request = address;
   let data: string | undefined;

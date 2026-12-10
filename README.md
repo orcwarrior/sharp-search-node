@@ -37,13 +37,22 @@ import { fetch, fetchIn, AGENTS, FALLBACKS, Unreadable, Blocked } from "sharp-se
 
 const page = await fetch("https://example.com/");        // { url, title, text }
 const [page2, sparse] = await fetchIn(session, url, deadline);  // + czy to może być bot-check
+
+// Własna lampka cookie, wstrzykiwana przed pierwszym żądaniem:
+await fetch("https://example.com/", { cookies: { session: "abc" } });            // merge (domyślnie)
+await fetch("https://example.com/", { cookies: { session: "abc" }, cookieMode: "override" });
 ```
 
 - `fetch(address, deps?)` — strona jako `Page`; rzuca `Unreadable` (błąd odczytu) / `Blocked`
   (bot-check; dziedziczy po `Unreadable`).
 - `fetchIn(session, address, deadline, deps?)` — na sesji, którą masz; zwraca `[Page, sparse]`.
 - `deps?: Deps` — wstrzykiwanie zależności (zamiast patchowania modułów jak w Pythonie):
-  `isPublic`, `resolve`, `runScripts`, `agents`, `fallbacks`, `timeout`, `challengeSeconds`.
+  `isPublic`, `resolve`, `runScripts`, `agents`, `fallbacks`, `timeout`, `challengeSeconds`,
+  `cookies`, `cookieMode`.
+- `cookies` + `cookieMode` — lampka cookie wstrzykiwana do sesji przed pierwszym żądaniem.
+  `cookieMode: "merge"` (domyślnie) dopisuje ją do ciasteczek sesji; `"override"` najpierw
+  czyści lampkę, więc zostają wyłącznie Twoje ciasteczka. `Set-Cookie` z odpowiedzi (w tym
+  ciasteczka solve'a, np. `passed=1`) i tak aktualizuje lampkę w obu trybach.
 - `AGENTS`, `FALLBACKS` — stałe fallbacków; `Unreadable`, `Blocked` — klasy błędów.
 - Podścieżka `sharp-search-node/markdown` — `pageText(body, url, charset)`, `links(body)`,
   `resolveUrl(base, href)`.

@@ -4,6 +4,7 @@
  * fetch.FALLBACKS, fetch.TIMEOUT); Node modules can't be patched that way, so every seam is a
  * field here instead. Defaults are the module constants/imports.
  */
+import type { CookiesInit } from "impers";
 import type { Resolver } from "./addresses.js";
 
 export interface Page {
@@ -32,4 +33,10 @@ export interface Deps {
   timeout?: number;
   /** Seconds for one solver run (fetch.CHALLENGE_SECONDS). */
   challengeSeconds?: number;
+  /** The caller's cookie jar, injected into the session before the first request. */
+  cookies?: CookiesInit;
+  /** How the caller's jar meets the session's: "merge" (default) adds to it, "override" clears
+   * it first so the jar becomes exactly the caller's cookies. Set-Cookie during the fetch updates
+   * the jar in both modes. */
+  cookieMode?: "merge" | "override";
 }

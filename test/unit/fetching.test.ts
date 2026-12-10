@@ -6,9 +6,10 @@
  */
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
-import { fetch as fetchPage } from "../../src/fetch/fetch.js";
+import { fetch as fetchPage, fetchIn } from "../../src/fetch/fetch.js";
 import type { Deps } from "../../src/fetch/deps.js";
 import { links } from "../../src/fetch/markdown.js";
+import { impersonatedSession } from "../../src/fetch/transport.js";
 import { startSite, type Site } from "./site.js";
 
 let site: Site;
@@ -79,4 +80,31 @@ test("slow page times out", async () => {
 test("unreadable", async () => {
   await assert.rejects(fetchPage(`${base}/missing`, deps), /HTTP 404/);
   await assert.rejects(fetchPage(`${base}/picture`, deps), /not a text page: image\/png/);
+});
+
+test("cookies are sent to the page", async () => {
+  const page = await fetchPage(`${base}/cookie`, { ...deps, cookies: { foo: "bar" } });
+  assert.ok(page.text.includes("foo=bar"), `expected the cookie in the page, got: ${page.text}`);
+});
+
+test("merge keeps the session's cookies, override replaces them", async () => {
+  const run = async (cookieMode: "merge" | "override"): Promise<string> => {
+    const session = impersonatedSession();
+    try {
+      session.cookies.set("old", "value");
+      const [page] = await fetchIn(session, `${base}/cookie`, performance.now() + 30_000, {
+        ...deps,
+        cookies: { foo: "bar" },
+        cookieMode,
+      });
+      return page.text;
+    } finally {
+      await session.close();
+    }
+  };
+  const merged = await run("merge");
+  assert.ok(merged.includes("foo=bar") && merged.includes("old=value"), `merge should keep both, got: ${merged}`);
+  const overridden = await run("override");
+  assert.ok(overridden.includes("foo=bar"), `override should send the caller's cookie, got: ${overridden}`);
+  assert.ok(!overridden.includes("old=value"), `override should drop the session's cookie, got: ${overridden}`);
 });
