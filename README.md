@@ -43,7 +43,7 @@ await fetch("https://example.com/", { cookies: { session: "abc" } });           
 await fetch("https://example.com/", { cookies: { session: "abc" }, cookieMode: "override" });
 
 // Surowa odpowiedź — status, nagłówki i nieprzetworzone ciało (bez markdownu, solvera i fallbacków):
-const raw = await fetchRaw("https://example.com/");      // { url, status, headers, body }
+const raw = await fetchRaw("https://example.com/");      // { url, status, headers, body, truncated }
 const raw2 = await fetchRawIn(session, url, deadline, { cookies: { session: "abc" }, cookieMode: "override" });
 ```
 
@@ -51,11 +51,13 @@ const raw2 = await fetchRawIn(session, url, deadline, { cookies: { session: "abc
   (bot-check; dziedziczy po `Unreadable`).
 - `fetchIn(session, address, deadline, deps?)` — na sesji, którą masz; zwraca `[Page, sparse]`.
 - `fetchRaw(address, deps?)` / `fetchRawIn(session, address, deadline, deps?)` — surowa
-  odpowiedź `RawPage { url, status, headers, body }`: ciało HTML (dekodowane charsetem),
+  odpowiedź `RawPage { url, status, headers, body, truncated }`: ciało HTML (dekodowane charsetem),
   status i nagłówki (lowercase, pierwsza wartość) wprost od serwera. Statusy błędów HTTP
   (403/429/…) są **zwracane jako dane, nie rzucane**; nie ma solve'a ani link-preview
   fallbacków — to miejsce na własną detekcję blokad (nagłówki `x-dd-b` itp., markery w ciele).
-  Rzuca `Unreadable` tylko na błędy sieci/SSRF/pętle redirectów.
+  Rzuca `Unreadable` tylko na błędy sieci/SSRF/pętle redirectów. `truncated: true` oznacza, że
+  ciało osiągnęło `deps.maxBytes` i odczyt został przerwany (odpowiedź może być dłuższa — np.
+  duży osadzony store JSON ucięty w połowie dokumentu); `false`, gdy ciało mieściło się w limicie.
 - `deps?: Deps` — wstrzykiwanie zależności (zamiast patchowania modułów jak w Pythonie):
   `isPublic`, `resolve`, `runScripts`, `agents`, `fallbacks`, `timeout`, `challengeSeconds`,
   `cookies`, `cookieMode`, `maxBytes`.

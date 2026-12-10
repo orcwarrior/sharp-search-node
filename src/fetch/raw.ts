@@ -27,6 +27,10 @@ export interface RawPage {
   headers: Record<string, string>;
   /** The body decoded with the Content-Type charset, a BOM or a UTF-8 probe. */
   body: string;
+  /** True when the body reached `deps.maxBytes` and reading aborted — the site's
+   *  response may be longer than what was captured (e.g. a big embedded JSON
+   *  store cut mid-document). False when the full body arrived under the cap. */
+  truncated: boolean;
 }
 
 /**
@@ -44,6 +48,7 @@ export async function fetchRawIn(session: Session, address: string, deadline: nu
     status: response.status,
     headers: response.headers.toObject(),
     body: decodeBody(response.body, charset ?? "utf-8"),
+    truncated: response.truncated,
   };
 }
 

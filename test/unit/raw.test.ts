@@ -28,6 +28,7 @@ const deps: Deps = { isPublic: (ip) => ip === "127.0.0.1" };
 test("raw keeps the HTML body and the status, unlike the markdown fetch", async () => {
   const raw = await fetchRaw(`${base}/page`, deps);
   assert.equal(raw.status, 200);
+  assert.equal(raw.truncated, false);
   assert.equal(raw.url, `${base}/page`);
   assert.ok(raw.body.includes("<title>Arrived</title>"), `expected the raw HTML, got: ${raw.body}`);
   assert.ok(raw.headers["content-type"]?.startsWith("text/html"), `expected a content-type header, got: ${JSON.stringify(raw.headers)}`);
@@ -64,6 +65,7 @@ test("raw caps the body at deps.maxBytes", async () => {
   assert.equal(raw.status, 200);
   assert.ok(raw.body.length >= 1000, `expected at least the cap in bytes, got ${raw.body.length}`);
   assert.ok(raw.body.length < 1_000_000, `expected a capped body, got ${raw.body.length}`);
+  assert.equal(raw.truncated, true);
 });
 
 test("raw injects the cookie jar like fetchIn (merge and override)", async () => {
